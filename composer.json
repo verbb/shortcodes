@@ -44,5 +44,8 @@
         "handle": "shortcodes",
         "changelogUrl": "https://raw.githubusercontent.com/verbb/shortcodes/craft-5/CHANGELOG.md",
         "class": "verbb\\shortcodes\\Shortcodes"
+    },
+    "config": {
+        "sort-packages": true
     }
 }
