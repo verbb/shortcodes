@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- Fixed shortcodes losing the `context` passed to the filter when an earlier shortcode’s template also used a Shortcodes filter.
+
 ## 4.0.5 - 2026-10-05
 
 ### Fixed

@@ -18,6 +18,12 @@ use Twig\TwigFilter;
 
 class Extension extends AbstractExtension
 {
+    // Properties
+    // =========================================================================
+
+    private int $_depth = 0;
+
+
     // Public Methods
     // =========================================================================
 
@@ -65,6 +71,9 @@ class Extension extends AbstractExtension
 
     private function processShortcodes(string $markup, $options = null, bool $trustedHtml = false): Markup
     {
+        // A handler's template can use these filters itself, and the shortcodes after it still need the outer context
+        $outerContext = $this->_depth ? Shortcodes::$plugin->getContext()->get() : null;
+
         if (is_array($options) && array_key_exists('context', $options)) {
             if (is_array($options['context'])) {
                 Shortcodes::$plugin->getContext()->set($options['context']);
@@ -72,6 +81,8 @@ class Extension extends AbstractExtension
                 throw new Exception('Shortcode context must be a key/value object in Twig');
             }
         }
+
+        $this->_depth++;
 
         try {
             if ($trustedHtml) {
@@ -90,7 +101,13 @@ class Extension extends AbstractExtension
                 }
             }
         } finally {
-            Shortcodes::$plugin->getContext()->clear();
+            $this->_depth--;
+
+            if ($outerContext === null) {
+                Shortcodes::$plugin->getContext()->clear();
+            } else {
+                Shortcodes::$plugin->getContext()->set($outerContext);
+            }
         }
 
         return TemplateHelper::raw($processed);
