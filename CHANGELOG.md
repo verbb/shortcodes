@@ -4,6 +4,7 @@
 
 ### Fixed
 - Fixed shortcodes losing the `context` passed to the filter when an earlier shortcode’s template also used a Shortcodes filter.
+- Fixed a template set in the `beforeRender` event also being used for later shortcodes of the same name.
 
 ## 4.0.5 - 2026-10-05
 

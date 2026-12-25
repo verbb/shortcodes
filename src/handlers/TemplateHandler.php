@@ -56,9 +56,18 @@ class TemplateHandler extends BaseObject implements ShortcodeHandlerInterface
      */
     public function __invoke(ShortcodeInterface $shortcode): string
     {
-        $this->setContext($shortcode);
+        $configuredTemplate = $this->template;
 
-        return Craft::$app->getView()->renderTemplate($this->template, $this->context);
+        try {
+            $this->setContext($shortcode);
+            $template = $this->template;
+        } finally {
+            // The same handler renders every use of its shortcode, so a template set by a listener only applies to this one.
+            // It's put back before rendering, because the template can contain the same shortcode.
+            $this->template = $configuredTemplate;
+        }
+
+        return Craft::$app->getView()->renderTemplate($template, $this->context);
     }
 
 
