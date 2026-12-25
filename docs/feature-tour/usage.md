@@ -77,8 +77,6 @@ The matched element for the current route (e.g. `entry`, `category`, etc.) is al
 {{ entry.otherField }}
 - or -
 {{ category.otherField }}
-- or -
-{{ asset.otherField }}
 ```
 
 ### Useful `shortcode` Methods
@@ -214,25 +212,25 @@ This Twig example is demonstrated as PHP in the next section.
 To handle shortcodes with PHP, create a [callable class](http://php.net/manual/en/language.oop5.magic.php#object.invoke) and add it as a handler in the configuration file.
 
 ### Callable Class Example
-We’ll create a simple, contrived `video` shortcode handler; just enough to steer you in the right direction. We’ll enable the example module that ships with Craft and drop a shortcode handler in there.
+We’ll create a simple, contrived `video` shortcode handler; just enough to steer you in the right direction. We’ll keep the class in a `modules` folder at the root of your Craft project.
 
-Enable the module in `/config/app.php` by uncommenting the commented lines that ship with Craft.
+The class only needs to be autoloadable, so you don’t need to create a Craft module. If your project doesn’t already autoload the `modules` folder, add it to `composer.json`, then run `composer dump-autoload` in the project root.
 
-```php
-return [
-    'modules' => [
-        'my-module' => \modules\Module::class,
-    ],
-    'bootstrap' => ['my-module'],
-];
+```json
+"autoload": {
+    "psr-4": {
+        "modules\\": "modules/"
+    }
+}
 ```
 
-Add a `VideoHandler` class in the module folder, `modules/videohandler.php`
+Create `modules/VideoHandler.php` with a `VideoHandler` class.
 
 ```php
 <?php
-namespace modules\sitemodule;
+namespace modules;
 
+use craft\helpers\Html;
 use verbb\shortcodes\handlers\ShortcodeHandlerInterface;
 use Thunder\Shortcode\Shortcode\ShortcodeInterface;
 
@@ -246,28 +244,29 @@ class VideoHandler implements ShortcodeHandlerInterface
      * @return string
      * @see http://php.net/manual/en/language.oop5.magic.php#object.invoke
      */
-    public function __invoke(ShortcodeInterface $shortcode)
+    public function __invoke(ShortcodeInterface $shortcode): string
     {
-        $mp4 = $shortcode.getParameter('mp4');
-        $webm = $shortcode.getParameter('webm');
+        $mp4 = $shortcode->getParameter('mp4');
+        $webm = $shortcode->getParameter('webm');
 
-        $html = '<video>';
+        $html = '<video controls>';
 
         if ($mp4) {
-            $html .= '<source src="'.$mp4.'" type="video/mp4">';
+            $html .= '<source src="' . Html::encode($mp4) . '" type="video/mp4">';
         }
 
         if ($webm) {
-            $html .= '<source src="'.$webm.'" type="video/webm">';
+            $html .= '<source src="' . Html::encode($webm) . '" type="video/webm">';
         }
 
         $html .= '</video>';
 
-        // Be sure to return html as raw Twig
-        return TemplateHelper::getRaw($html);
+        return $html;
     }
 }
 ```
+
+The filter outputs the returned HTML as it is, so encode any shortcode values you add to it, as `Html::encode()` does here.
 
 Now add the fully qualified class name to the config file, `config/shortcodes.php`.
 
@@ -287,19 +286,20 @@ You can access context variables as an array in your class like so:
 
 ```php
 <?php
-namespace modules\sitemodule;
+namespace modules;
 
+use craft\helpers\Html;
 use verbb\shortcodes\Shortcodes;
 use verbb\shortcodes\handlers\ShortcodeHandlerInterface;
 use Thunder\Shortcode\Shortcode\ShortcodeInterface;
 
 class MyHandler implements ShortcodeHandlerInterface
 {
-    public function __invoke(ShortcodeInterface $shortcode)
+    public function __invoke(ShortcodeInterface $shortcode): string
     {
-        ...
         $shortcodeContext = Shortcodes::getInstance()->context->get();
-        ...
+
+        return '<p>' . Html::encode($shortcodeContext['foo'] ?? '') . '</p>';
     }
 }
 ```
@@ -309,7 +309,7 @@ There are two more config options: `parser` and `syntax`.
 
 ```php
 <?php
-use verbb/shorcodes/Shortcodes;
+use verbb\shortcodes\Shortcodes;
 
 return [
     'map' => [
